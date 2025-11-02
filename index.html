@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>—</title>
+<style>
+  :root{color-scheme:dark}
+  html,body{height:100%;margin:0;background:#000;overflow:hidden;font-family: "Courier New", Courier, monospace}
+  /* helskjerm overlay */
+  #overlay{
+    position:fixed;inset:0;background:#000;color:#0f0;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:14px;padding:20px;box-sizing:border-box;
+  }
+
+  /* "kode"-felt (matrix-lignende) */
+  #stream{
+    width:100%;max-width:1100px;height:70vh;overflow:hidden;border-radius:6px;
+    background:linear-gradient(0deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6));
+    box-shadow:0 6px 30px rgba(0,255,0,0.03) inset, 0 0 40px rgba(0,255,0,0.04);
+    padding:18px;font-size:14px;line-height:1.15;white-space:pre-wrap;word-break:break-word;
+    border:1px solid rgba(0,255,128,0.06);
+  }
+
+  /* gjemt russisk mens "hacker"-følelsen */
+  #hidden {
+    color: rgba(0,255,128,0.9); /* litt sterkere grønntone */
+    font-size: 20px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(0,255,0,0.12);
+    background: rgba(0,0,0,0.45);
+    padding:6px 12px;
+    border-radius:4px;
+    transform: skewX(-6deg);
+    opacity: 0.95;
+  }
+
+  /* rask, subtil "glitch" effekt */
+  .glitch {
+    position:relative;
+    display:inline-block;
+  }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position:absolute;
+    left:0;top:0;
+    clip: rect(0,900px,0,0);
+    opacity:0.6;
+  }
+  .glitch::before { left:2px; text-shadow:-2px 0 cyan; animation: g1 .8s infinite linear; }
+  .glitch::after  { left:-2px; text-shadow:2px 0 magenta; animation: g2 .9s infinite linear; }
+
+  @keyframes g1 {
+    0%{clip:rect(0,9999px,0,0)} 10%{clip:rect(10px,9999px,40px,0)} 20%{clip:rect(0,9999px,0,0)}
+    30%{clip:rect(60px,9999px,90px,0)} 50%{clip:rect(0,9999px,0,0)}
+  }
+  @keyframes g2 {
+    0%{clip:rect(0,9999px,0,0)} 15%{clip:rect(20px,9999px,60px,0)} 35%{clip:rect(0,9999px,0,0)}
+    65%{clip:rect(40px,9999px,80px,0)} 90%{clip:rect(0,9999px,0,0)}
+  }
+
+  footer { position:fixed; bottom:8px; left:12px; color:rgba(0,255,0,0.12); font-size:12px; }
+  @media(max-width:600px){ #stream{height:60vh;font-size:13px} #hidden{font-size:18px} }
+</style>
+</head>
+<body>
+  <div id="overlay" role="img" aria-label="Hacker animation">
+    <div id="stream" aria-hidden="true"></div>
+    <!-- Den russiske teksten er lett synlig men inne i "hacker"-stilen -->
+    <div id="hidden" class="glitch" data-text="я просто шучу с тобой">я просто шучу с тобой</div>
+  </div>
+
+<script>
+(() => {
+  // ====== tilpass denne lenken hvis du vil bytte video ======
+  const videoURL = "https://www.youtube.com/watch?v=0fZ-r5Qe3tM";
+  //=========================================================
+  const streamEl = document.getElementById('stream');
+  const overlay = document.getElementById('overlay');
+  const hidden = document.getElementById('hidden');
+
+  // tegnsett: inkluder også noen kyrilliske bokstaver for "autentisk" følelse
+  const glyphs = "01{}[]()<>=!%&+*-_/:;.,#@$\\|^~?абвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const rand = () => glyphs[Math.floor(Math.random()*glyphs.length)];
+
+  // generer en linje med varierende lengde
+  function line(len){
+    let s = "";
+    for(let i=0;i<len;i++) s += rand();
+    return s;
+  }
+
+  // start "flood" med tekst straks
+  let floodIv = setInterval(() => {
+    // push flere korte linjer i forskjellige lengder
+    const lines = [];
+    const n = 3 + Math.floor(Math.random()*3);
+    for(let i=0;i<n;i++){
+      lines.push(line(40 + Math.floor(Math.random()*40)));
+    }
+    streamEl.textContent += lines.join("\n") + "\n";
+    // hold maks linjer for ytelse
+    const parts = streamEl.textContent.split("\n");
+    if(parts.length > 120) streamEl.textContent = parts.slice(-100).join("\n");
+    // scroll ned
+    streamEl.scrollTop = streamEl.scrollHeight;
+  }, 45);
+
+  // plasser den "skjulte" russiske frasen litt inne i strømmen visuelt:
+  // gjør den litt mindre synlig først (for å være "gjemt"), men bruker nå litt highlight
+  hidden.style.opacity = "0.9";
+  hidden.style.filter = "drop-shadow(0 0 10px rgba(0,255,0,0.08))";
+
+  // Reveal + redirect nøyaktig 1000 ms etter last (bruk setTimeout)
+  // Vi vil la animasjonen spille umiddelbart. Etter 1000ms redirect.
+  const redirectAfter = 1000; // millisekunder
+  setTimeout(() => {
+    // stop tekst-flod
+    clearInterval(floodIv);
+    // sørg for at hidden teksten er tydelig rett før redirect
+    hidden.style.opacity = "1";
+    hidden.style.transform = "skewX(0deg) scale(1.02)";
+    hidden.style.transition = "opacity .12s, transform .12s";
+    // ekstra visuell "flash" - kortvarig
+    setTimeout(() => {
+      // redirect
+      try {
+        // bruk location.replace for å unshift historikk
+        location.replace(videoURL);
+      } catch(e){
+        location.href = videoURL;
+      }
+    }, 120); // la en veldig kort pause (120ms) for effekten før redirect
+  }, redirectAfter);
+
+  // sikkerhet: dersom script stoppes/feiler, sett en fail-safe redirect etter 2s
+  setTimeout(() => {
+    if(location.href.indexOf("youtube.com") === -1){
+      try { location.replace(videoURL); } catch(e){ location.href = videoURL; }
+    }
+  }, 2000);
+})();
+</script>
+
+<footer>—</footer>
+</body>
+</html>
